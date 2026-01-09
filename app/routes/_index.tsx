@@ -1,10 +1,8 @@
 import type { V2_MetaFunction } from '@remix-run/node';
-import type { HeadersFunction } from '@remix-run/node';
 import { json } from '@remix-run/node';
 import { useLoaderData } from '@remix-run/react';
 import * as React from 'react';
 
-import { Banner } from '~/components/Banner';
 import { DataPanel } from '~/components/DataPanel';
 import { DateModal } from '~/components/DateModal';
 import { DisclaimerModal } from '~/components/DisclaimerModal';
@@ -39,24 +37,23 @@ export const meta: V2_MetaFunction = () => {
 	];
 };
 
-// Random number to bust cache on new deploys
-const randomSeconds = Math.floor(Math.random() * 1000);
-// Six hours + randomSeconds
-const maxAge = 60 * 60 + randomSeconds;
-
-export const headers: HeadersFunction = () => ({
-	'Cache-Control': `public, max-age=${maxAge}`,
-});
-
 export const loader = async () => {
 	const response = new Response();
 	const leaders = await prisma.leader.findMany({ include: { Country: true } });
+	const mostRecentUpdate = await prisma.leader.findFirst({
+		orderBy: { createdAt: `desc` },
+		select: { createdAt: true },
+	});
+	const newestLeader = await prisma.leader.findFirst({
+		orderBy: { tookOffice: `desc` },
+		select: { name: true, Country: { select: { name: true } } },
+	});
 
-	return json({ leaders }, { headers: response.headers });
+	return json({ leaders, lastUpdated: mostRecentUpdate?.createdAt ?? new Date(), mostRecentLeader: newestLeader }, { headers: response.headers });
 };
 
 export default function Index() {
-	const { leaders } = useLoaderData<typeof loader>();
+	const { leaders, lastUpdated, mostRecentLeader } = useLoaderData<typeof loader>();
 	const { setLeaders } = useMapStore();
 
 	// leaders dates became strings instead of dates, so we need to convert them back to dates
@@ -65,6 +62,11 @@ export default function Index() {
 			...x,
 			tookOffice: new Date(x.tookOffice),
 			leftOffice: x.leftOffice ? new Date(x.leftOffice) : null,
+			createdAt: new Date(x.createdAt),
+			Country: {
+				...x.Country,
+				createdAt: new Date(x.Country.createdAt),
+			},
 		};
 	});
 
@@ -77,7 +79,6 @@ export default function Index() {
 		<>
 			<div className='flex h-screen flex-col items-center bg-radial-at-br from-red-100 via-orange-100 to-blue-100'>
 				<Header />
-				<Banner />
 				<main className='flex h-full w-full max-w-3xl flex-1 flex-col items-center justify-center'>
 					<div className='relative h-content w-full'>
 						<Map />
@@ -87,7 +88,7 @@ export default function Index() {
 					<Timeline />
 				</main>
 				<EventList />
-				<Sidebar />
+				<Sidebar lastUpdated={new Date(lastUpdated)} mostRecentLeader={mostRecentLeader} />
 			</div>
 			<DateModal />
 			<DisclaimerModal />
