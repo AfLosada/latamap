@@ -788,6 +788,14 @@ export const bolivia: LeaderNoId[] = [
 		party: `Movement for Socialism`,
 		leaning: leanings.FAR_LEFT,
 		tookOffice: `8 November 2020`,
+		leftOffice: `8 November 2025`,
+	},
+	{
+		countryId,
+		name: `odrigo Paz Pereira`,
+		party: `Christian Democratic Party`,
+		leaning: leanings.CENTER_RIGHT,
+		tookOffice: `8 November 2025`,
 		leftOffice: null,
 	},
 ];
